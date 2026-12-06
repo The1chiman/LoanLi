@@ -1,0 +1,146 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Maintenance mode is enforced here too, so editing the web page can't get around it.
+    function isOpen() {
+      return !exists(/databases/$(database)/documents/config/app)
+        || get(/databases/$(database)/documents/config/app).data.maintenance != true;
+    }
+
+    // Admins are listed by hand in the Firebase console. No app can write that list.
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // Anything not matched below is denied.
+    match /admins/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Anyone may read this, because the login screen has to know about maintenance.
+    match /config/app {
+      allow get: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['maintenance', 'message', 'updatedAt'])
+        && request.resource.data.maintenance is bool
+        && request.resource.data.message is string
+        && request.resource.data.message.size() <= 200
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    // A record of admin actions. Admins can add entries and read them, but never change or delete them.
+    match /adminLog/{id} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['action', 'by', 'at'])
+        && request.resource.data.action in ['maintenance_on', 'maintenance_off']
+        && request.resource.data.by == request.auth.token.email
+        && request.resource.data.at == request.time;
+    }
+
+    // The only user data the admin panel can read: name, birthday and email.
+    match /directory/{uid} {
+      allow get: if isAdmin() || (request.auth != null && request.auth.uid == uid);
+      allow list: if isAdmin();
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.auth.token.email_verified == true
+        && isOpen()
+        && request.resource.data.keys().hasOnly(['email', 'fullName', 'birthday'])
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.fullName is string
+        && request.resource.data.fullName.size() <= 80
+        && request.resource.data.birthday is string
+        && request.resource.data.birthday.size() <= 10;
+      allow delete: if request.auth != null && request.auth.uid == uid
+        && request.auth.token.email_verified == true && isOpen();
+    }
+
+    match /users/{uid} {
+      // Signed in, email verified, and touching only your own tree.
+      function isOwner() {
+        return request.auth != null
+          && request.auth.uid == uid
+          && request.auth.token.email_verified == true
+          && isOpen();
+      }
+
+      // The browser can be tampered with, so the server re-checks every loan.
+      function validLoan(d) {
+        return d.keys().hasOnly(['name', 'amountCents', 'dateStart', 'dateEnd',
+                                 'categoryId', 'paid', 'createdAt', 'editedAt'])
+          && d.keys().hasAll(['name', 'amountCents', 'dateStart', 'dateEnd',
+                              'categoryId', 'paid', 'createdAt', 'editedAt'])
+          && d.name is string && d.name.size() > 0 && d.name.size() <= 80
+          && d.amountCents is int && d.amountCents > 0 && d.amountCents <= 100000000000
+          && d.dateStart is string && d.dateStart.matches('^\\d{4}-\\d{2}-\\d{2}$')
+          && d.dateEnd is string && d.dateEnd.matches('^\\d{4}-\\d{2}-\\d{2}$')
+          && d.dateEnd >= d.dateStart
+          && d.categoryId is string && d.categoryId.size() <= 40
+          && d.paid is bool;
+      }
+
+      // The profile is written during sign up, before the email is verified.
+      // So it only requires being signed in as this user. Everything below needs isOwner().
+      function isSelf() {
+        return request.auth != null && request.auth.uid == uid && isOpen();
+      }
+      function validProfile(d) {
+        return d.keys().hasOnly(['email', 'createdAt', 'fullName', 'birthday', 'photo',
+                                 'emailNotify', 'welcomed'])
+          && d.email == request.auth.token.email
+          && d.get('fullName', '') is string && d.get('fullName', '').size() <= 80
+          && d.get('birthday', '') is string
+          && (d.get('birthday', '') == '' || d.birthday.matches('^\\d{4}-\\d{2}-\\d{2}$'))
+          && d.get('photo', '') is string && d.get('photo', '').size() <= 150000
+          && (d.get('photo', '') == '' || d.photo.matches('^data:image/jpeg;base64,.*'))
+          && d.get('emailNotify', true) is bool
+          && d.get('welcomed', false) is bool;
+      }
+
+      allow read: if isSelf();
+      allow create: if isSelf() && validProfile(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if isSelf() && validProfile(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isOwner();
+
+      match /loans/{loanId} {
+        allow read, delete: if isOwner();
+        allow create: if isOwner() && validLoan(request.resource.data)
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.editedAt == null;
+        // editedAt is either left alone (paid/unpaid) or set to the server clock (edit).
+        allow update: if isOwner() && validLoan(request.resource.data)
+          && request.resource.data.createdAt == resource.data.createdAt
+          && (request.resource.data.editedAt == resource.data.editedAt
+              || request.resource.data.editedAt == request.time);
+      }
+
+      match /categories/{categoryId} {
+        allow read, delete: if isOwner();
+        allow create, update: if isOwner()
+          && request.resource.data.keys().hasOnly(['name', 'icon'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 40
+          && request.resource.data.icon is string
+          && request.resource.data.icon.size() <= 40;
+      }
+
+      match /logs/{logId} {
+        // No update: history entries can't be rewritten.
+        // Delete is allowed so "clear data" and "delete account" can work.
+        allow read, delete: if isOwner();
+        allow create: if isOwner()
+          && request.resource.data.keys().hasOnly(['action', 'loanName', 'at'])
+          && request.resource.data.action in ['added', 'edited', 'deleted', 'paid', 'unpaid']
+          && request.resource.data.loanName is string
+          && request.resource.data.loanName.size() <= 80
+          && request.resource.data.at == request.time;
+      }
+    }
+  }
+}

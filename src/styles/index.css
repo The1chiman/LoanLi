@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+/* Design tokens. Each --color-x becomes classes such as bg-x and text-x. */
+@theme {
+  --color-primary: #9f521f;     /* the user's accent color replaces this */
+  --color-on-primary: #ffffff;  /* text on top of the accent */
+  --color-accent: #e2c275;      /* active tab */
+  --color-soft: #eadca6;        /* borders, soft buttons */
+  --color-background: #fbfbfb;
+  --color-surface: #ffffff;
+  --color-text: #2b211a;
+  --color-muted: #6b5d52;
+  --font-sans: "Google Sans", system-ui, sans-serif;
+}
+
+/* Headings use the accent, mixed with the text color so it stays readable. */
+@utility text-brand { color: color-mix(in srgb, var(--color-primary) 65%, var(--color-text)); }
+
+:root {
+  color-scheme: light;
+  --chart-1: #257de0; --chart-2: #f47230; --chart-3: #00b894; --chart-4: #f2a600;
+  --chart-5: #ee7fac; --chart-6: #008a17; --chart-7: #6a4ce2; --chart-8: #ec4647;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --color-accent: #5c4a1f;
+  --color-soft: #43362a;
+  --color-background: #15110e;
+  --color-surface: #211a15;
+  --color-text: #f5efe8;
+  --color-muted: #bdae9f;
+  --chart-1: #338ced; --chart-2: #e76624; --chart-3: #00a888; --chart-4: #d28e05;
+  --chart-5: #e24d8b; --chart-6: #0aac23; --chart-7: #9887ef; --chart-8: #eb6263;
+}
+
+/* Grows gently with screen width and still respects the browser's font size setting. */
+html { font-size: clamp(1rem, 0.9rem + 0.25vw, 1.2rem); }
+
+body { @apply bg-background font-sans text-text; }
+.field { @apply w-full rounded-lg border border-soft bg-surface px-3 py-2 outline-primary; }
+.btn { @apply cursor-pointer rounded-lg bg-primary px-4 py-2 font-medium text-on-primary hover:brightness-110 disabled:opacity-50; }
+.btn-soft { @apply cursor-pointer rounded-lg bg-soft px-3 py-1.5 font-medium text-text hover:brightness-95 disabled:opacity-50; }
+.text-link { @apply cursor-pointer text-sm text-text underline hover:text-muted disabled:cursor-default disabled:opacity-50; }
+.btn-danger { @apply cursor-pointer rounded-lg bg-red-700 px-4 py-2 font-medium text-white disabled:opacity-50; }
+.card { @apply rounded-2xl border border-soft bg-surface p-4; }
+.icon-btn { @apply cursor-pointer rounded-lg p-1 text-muted hover:bg-soft hover:text-text; }
+.error { @apply text-red-700; }
+[data-theme="dark"] .error { @apply text-red-300; }
+
+/* Dropdown menus, pinned under the top right buttons */
+.menu { @apply fixed inset-auto top-16 right-4 m-0 rounded-2xl border border-soft bg-surface p-3 text-text shadow-xl transition duration-200 starting:open:-translate-y-2 starting:open:opacity-0; }
+
+/* Settings sections slide open and closed */
+.section { interpolate-size: allow-keywords; }
+.section::details-content {
+  block-size: 0; overflow: clip; opacity: 0;
+  transition: block-size 0.3s, opacity 0.3s, content-visibility 0.3s allow-discrete;
+}
+.section[open]::details-content { block-size: auto; opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .section::details-content { transition: none; } }
+
+/* Edge adds its own eye button; the app already has one. */
+input::-ms-reveal { display: none; }
+
+/* List and popup animations */
+::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 250ms; }
+/* A row that exists only before the change is leaving: deleted or moved to the other list. */
+::view-transition-old(*.row):only-child { animation: 250ms ease-in both leave; }
+::view-transition-new(*.row):only-child { animation: 250ms ease-out both leave reverse; }
+::view-transition-old(modal):only-child { animation: 200ms ease-in both sink; }
+@keyframes leave { to { opacity: 0; transform: translateX(2rem); } }
+@keyframes sink { to { opacity: 0; transform: translateY(0.75rem); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::backdrop { transition-duration: 0.01ms !important; }
+}

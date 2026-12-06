@@ -5,21 +5,26 @@ import UserMenu from '../../components/UserMenu.jsx'
 import { sendNotice } from '../../lib/email'
 import { formatCents } from '../../lib/money'
 import { smooth, usePopup } from '../../lib/smooth'
-import { DeleteLoanDialog, EditLoanDialog, MoveLoanDialog } from './LoanDialogs.jsx'
+import { DeleteLoanDialog, EditLoanDialog, MoveLoanDialog, PaymentsDialog } from './LoanDialogs.jsx'
 import LoanForm from './LoanForm.jsx'
 import LoanItem from './LoanItem.jsx'
-import { addLoan, deleteLoan, editLoan, setLoanPaid } from './loanService'
+import { addLoan, addPayment, deleteLoan, editLoan, removePayment, setLoanPaid } from './loanService'
+import { paidOf, remainingOf } from './payments'
 import { SORTS, sortLoans } from './sort'
 
 export default function LoansPage({ user, profile, categories, loans, loadError, view, onOpen }) {
   const { sort, setSort, showPaid, setShowPaid } = view
   const [error, setError] = useState('')
+  const [sortOpen, setSortOpen] = useState(false) // only drives the arrow; the browser owns the list
   const [moving, setMoving] = usePopup()     // loan waiting for paid/unpaid confirmation
   const [editing, setEditing] = usePopup()   // loan open in the edit popup
   const [deleting, setDeleting] = usePopup() // loan waiting for delete confirmation
-  const sumOf = (list) => list.reduce((sum, loan) => sum + loan.amountCents, 0)
-  const total = sumOf(loans ?? [])
-  const outstanding = sumOf((loans ?? []).filter((loan) => !loan.paid))
+  const [payingId, setPayingId] = usePopup()  // loan whose payments are open
+  const paying = payingId && loans?.find((loan) => loan.id === payingId) // read live, so it updates after each payment
+  const sumOf = (list, part) => list.reduce((sum, loan) => sum + part(loan), 0)
+  const total = sumOf(loans ?? [], (loan) => loan.amountCents)
+  const paidSoFar = sumOf(loans ?? [], paidOf)
+  const outstanding = sumOf(loans ?? [], remainingOf)
   // Both views are the same data, filtered. A loan "moves" when `paid` flips.
   const visible = (loans ?? []).filter((loan) => loan.paid === showPaid)
 
@@ -53,6 +58,16 @@ export default function LoansPage({ user, profile, categories, loans, loadError,
     run(setLoanPaid(user.uid, loan, !loan.paid), 'Could not move the loan. Please try again.')
   }
 
+  function pay(payment) {
+    // Paying the last of it moves the loan, so the popup closes with it.
+    if (payment.amountCents >= remainingOf(paying)) setPayingId(null)
+    run(addPayment(user.uid, paying, payment), 'Could not save the payment. Please try again.')
+  }
+
+  function unpay(index) {
+    run(removePayment(user.uid, paying, index), 'Could not remove the payment. Please try again.')
+  }
+
   function remove() {
     const loan = deleting
     setDeleting(null)
@@ -72,7 +87,7 @@ export default function LoansPage({ user, profile, categories, loans, loadError,
       <section className="space-y-1 text-center">
         <p className="text-muted">Total of all loans</p>
         <p className="text-4xl font-bold text-brand">{formatCents(total)}</p>
-        <p className="text-sm text-muted">Outstanding: {formatCents(outstanding)}</p>
+        <p className="text-sm text-muted"><span className="good">Paid: {formatCents(paidSoFar)}</span> · <span className="error">Outstanding: {formatCents(outstanding)}</span></p>
       </section>
 
       <nav className="grid grid-cols-2 gap-2">
@@ -92,9 +107,14 @@ export default function LoansPage({ user, profile, categories, loans, loadError,
         <p className="text-center text-muted">{showPaid ? 'Nothing marked as paid yet.' : 'No unpaid loans.'}</p>
       )}
       {visible.length > 0 && (
-        <label className="flex items-center justify-end gap-2">
+        // The label never changes. An invisible select sits on top, so a click opens the native list.
+        <label className="relative ml-auto flex w-fit cursor-pointer items-center gap-2 rounded-lg border border-soft bg-surface px-3 py-2">
           <Icon name="sort" /> Sort by
-          <select className="field !w-auto" value={sort} onChange={(e) => { const { value } = e.target; smooth(() => setSort(value)) }}>
+          <span className={`flex transition-transform duration-200 ${sortOpen ? 'rotate-180' : ''}`}><Icon name="expand_more" /></span>
+          <select aria-label="Sort by" className="absolute inset-0 size-full cursor-pointer opacity-0" value={sort}
+            onClick={() => setSortOpen(!sortOpen)} onBlur={() => setSortOpen(false)}
+            onKeyDown={(e) => e.key === 'Escape' && setSortOpen(false)}
+            onChange={(e) => { const { value } = e.target; setSortOpen(false); smooth(() => setSort(value)) }}>
             {Object.entries(SORTS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </label>
@@ -102,13 +122,14 @@ export default function LoansPage({ user, profile, categories, loans, loadError,
       <ul className="space-y-2">
         {sortLoans(visible, sort, categories ?? []).map((loan) => (
           <LoanItem key={loan.id} loan={loan} category={categories?.find((c) => c.id === loan.categoryId)}
-            onMove={setMoving} onEdit={setEditing} onDelete={setDeleting} />
+            onMove={setMoving} onPay={(l) => setPayingId(l.id)} onEdit={setEditing} onDelete={setDeleting} />
         ))}
       </ul>
 
       {editing && (
         <EditLoanDialog loan={editing} categories={categories ?? []} onSave={edit} onClose={() => setEditing(null)} />
       )}
+      {paying && <PaymentsDialog loan={paying} onAdd={pay} onRemove={unpay} onClose={() => setPayingId(null)} />}
       {moving && <MoveLoanDialog loan={moving} onConfirm={togglePaid} onClose={() => setMoving(null)} />}
       {deleting && <DeleteLoanDialog loan={deleting} onConfirm={remove} onClose={() => setDeleting(null)} />}
     </main>

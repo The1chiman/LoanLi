@@ -46,6 +46,8 @@ body { @apply bg-background font-sans text-text; }
 .icon-btn { @apply cursor-pointer rounded-lg p-1 text-muted hover:bg-soft hover:text-text; }
 .error { @apply text-red-700; }
 [data-theme="dark"] .error { @apply text-red-300; }
+.good { @apply text-green-700; }
+[data-theme="dark"] .good { @apply text-green-300; }
 
 /* Dropdown menus, pinned under the top right buttons */
 .menu { @apply fixed inset-auto top-16 right-4 m-0 rounded-2xl border border-soft bg-surface p-3 text-text shadow-xl transition duration-200 starting:open:-translate-y-2 starting:open:opacity-0; }

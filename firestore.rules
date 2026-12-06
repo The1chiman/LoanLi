@@ -70,7 +70,7 @@ service cloud.firestore {
       // The browser can be tampered with, so the server re-checks every loan.
       function validLoan(d) {
         return d.keys().hasOnly(['name', 'amountCents', 'dateStart', 'dateEnd',
-                                 'categoryId', 'paid', 'createdAt', 'editedAt'])
+                                 'categoryId', 'paid', 'createdAt', 'editedAt', 'payments'])
           && d.keys().hasAll(['name', 'amountCents', 'dateStart', 'dateEnd',
                               'categoryId', 'paid', 'createdAt', 'editedAt'])
           && d.name is string && d.name.size() > 0 && d.name.size() <= 80
@@ -79,7 +79,9 @@ service cloud.firestore {
           && d.dateEnd is string && d.dateEnd.matches('^\\d{4}-\\d{2}-\\d{2}$')
           && d.dateEnd >= d.dateStart
           && d.categoryId is string && d.categoryId.size() <= 40
-          && d.paid is bool;
+          && d.paid is bool
+          // Payments are a list of { amountCents, date }. Only the owner's own totals depend on it.
+          && d.get('payments', []) is list && d.get('payments', []).size() <= 200;
       }
 
       // The profile is written during sign up, before the email is verified.
@@ -135,8 +137,9 @@ service cloud.firestore {
         // Delete is allowed so "clear data" and "delete account" can work.
         allow read, delete: if isOwner();
         allow create: if isOwner()
-          && request.resource.data.keys().hasOnly(['action', 'loanName', 'at'])
-          && request.resource.data.action in ['added', 'edited', 'deleted', 'paid', 'unpaid']
+          && request.resource.data.keys().hasOnly(['action', 'loanName', 'at', 'amountCents'])
+          && request.resource.data.get('amountCents', 1) is int
+          && request.resource.data.action in ['added', 'edited', 'deleted', 'paid', 'unpaid', 'payment', 'payment_removed']
           && request.resource.data.loanName is string
           && request.resource.data.loanName.size() <= 80
           && request.resource.data.at == request.time;

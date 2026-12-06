@@ -16,7 +16,7 @@ async function toPdf(rows) {
     startY: 22,
     head: [HEADERS],
     // Plain numbers: the built-in PDF fonts can't draw symbols such as the peso sign.
-    body: rows.map(([name, amount, ...rest]) => [name, twoDecimals(amount), ...rest]),
+    body: rows.map(([name, amount, paid, balance, ...rest]) => [name, twoDecimals(amount), twoDecimals(paid), twoDecimals(balance), ...rest]),
     headStyles: { fillColor: '#9f521f' }, // files keep one fixed color
   })
   pdf.save(`${fileName()}.pdf`)
@@ -26,8 +26,8 @@ async function toExcel(rows) {
   const XLSX = await import('xlsx')
   const sheet = XLSX.utils.aoa_to_sheet([HEADERS, ...rows])
   // Amounts stay real numbers, so Excel can add them. This sets how they look.
-  rows.forEach((_, i) => { sheet[XLSX.utils.encode_cell({ r: i + 1, c: 1 })].z = '#,##0.00' })
-  sheet['!cols'] = [30, 14, 18, 12, 12, 8, 22].map((wch) => ({ wch }))
+  rows.forEach((_, i) => [1, 2, 3].forEach((c) => { sheet[XLSX.utils.encode_cell({ r: i + 1, c })].z = '#,##0.00' }))
+  sheet['!cols'] = [30, 14, 14, 14, 18, 12, 12, 8, 22].map((wch) => ({ wch }))
   const book = XLSX.utils.book_new()
   XLSX.utils.book_append_sheet(book, sheet, 'Loans')
   XLSX.writeFile(book, `${fileName()}.xlsx`)

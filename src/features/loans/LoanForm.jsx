@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import Icon from '../../components/Icon.jsx'
-import { toCents } from '../../lib/money'
+import { formatCents, toCents } from '../../lib/money'
+import { paymentsTotal } from './payments'
 
 // One form for both jobs: pass `loan` to edit it, leave it out to add a new one.
 export default function LoanForm({ categories, loan, submitLabel, icon, onSave }) {
@@ -15,6 +16,9 @@ export default function LoanForm({ categories, loan, submitLabel, icon, onSave }
     const name = input.name.trim()
     const amountCents = toCents(input.amount)
     if (!name || !amountCents) return setProblem('Enter a name and an amount such as 250 or 250.50.')
+    if (loan && amountCents < paymentsTotal(loan)) {
+      return setProblem(`Payments already total ${formatCents(paymentsTotal(loan))}. The amount can't be lower.`)
+    }
     setProblem('')
     onSave({
       name,

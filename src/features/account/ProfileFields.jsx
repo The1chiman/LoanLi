@@ -29,9 +29,9 @@ export default function ProfileFields({ profile }) {
         <input className="field" name="birthday" type="date" max={today} min="1900-01-01" required
           defaultValue={profile?.birthday} />
       </label>
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <Avatar photo={photo} />
-        <label className="min-w-0 flex-1">Profile picture (optional)
+        <label className="min-w-0 flex-1 basis-40">Profile picture (optional)
           <input type="file" accept="image/*" onChange={choose} className="block w-full text-sm file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-soft file:px-3 file:py-1.5 file:font-medium file:text-text hover:file:brightness-95" />
         </label>
         {photo && <button type="button" className="btn-soft" onClick={() => setPhoto('')}>Remove</button>}

@@ -1,6 +1,12 @@
-# Loan Tracker: milestone 1
+# LoanLi v2.0
 
-Sign up, email verification, log in, log out, password reset, add loans, list them, see the total.
+Sign up, email verification, log in, log out, password reset, loans with categories and date ranges, partial payments, history, export, analytics.
+
+## What is new in v2.0
+- New look: translucent glass surfaces, a light gradient background, spring-feel buttons and popups.
+- Animated totals, sticky glass header, segmented Loan List / Paid List switch.
+- Redesigned home and sign-in screens.
+- Respects reduced motion and reduced transparency settings.
 
 ## Setup
 1. Install Node.js 22 or newer.

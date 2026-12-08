@@ -7,7 +7,7 @@ export default function LoanItem({ loan, category, onMove, onPay, onEdit, onDele
   const days = daysLeft(loan)
   return (
     // The name lets the browser follow this row when it moves or leaves.
-    <li style={{ viewTransitionName: `loan-${loan.id}`, viewTransitionClass: 'row' }} className="card space-y-2">
+    <li style={{ viewTransitionName: `loan-${loan.id}`, viewTransitionClass: 'row' }} className="card lift space-y-2">
       {/* Top: what and how much. Middle: due date and progress. Bottom: actions, so a narrow phone never squeezes the text. */}
       <div className="flex items-center gap-3">
         <Icon name={category?.icon ?? 'category'} />
@@ -24,7 +24,7 @@ export default function LoanItem({ loan, category, onMove, onPay, onEdit, onDele
         <div>
           <div className="h-1.5 overflow-hidden rounded-full bg-soft" role="img"
             aria-label={`${Math.round((paid / loan.amountCents) * 100)}% paid`}>
-            <div className="h-full bg-primary" style={{ width: `${(paid / loan.amountCents) * 100}%` }} />
+            <div className="h-full rounded-full bg-primary transition-[width] duration-700 ease-smooth" style={{ width: `${(paid / loan.amountCents) * 100}%` }} />
           </div>
           <p className="mt-1 text-xs text-muted">{formatCents(paid)} paid · {formatCents(remainingOf(loan))} left</p>
         </div>

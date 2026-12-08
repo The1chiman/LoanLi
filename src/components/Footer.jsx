@@ -1,6 +1,7 @@
 import { FaFacebook, FaGithub, FaInstagram } from 'react-icons/fa6'
 import LegalLinks from './Legal.jsx'
 import { CREATOR } from '../config/creator'
+import { APP_VERSION } from '../config/version'
 
 const SOCIALS = [
   ['instagram', 'Instagram', FaInstagram],
@@ -25,7 +26,7 @@ export default function Footer() {
           ))}
         </div>
       )}
-      <p className="text-sm text-muted">© {new Date().getFullYear()} LoanLi. Personal loan tracker.</p>
+      <p className="text-sm text-muted">© {new Date().getFullYear()} LoanLi v{APP_VERSION}. Personal loan tracker.</p>
       <LegalLinks />
     </footer>
   )

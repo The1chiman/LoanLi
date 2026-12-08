@@ -3,7 +3,7 @@ import AccentPicker from '../../components/AccentPicker.jsx'
 import Icon from '../../components/Icon.jsx'
 import UserMenu from '../../components/UserMenu.jsx'
 import { sendNotice } from '../../lib/email'
-import { formatCents } from '../../lib/money'
+import CountUp from '../../components/CountUp.jsx'
 import { smooth, usePopup } from '../../lib/smooth'
 import { DeleteLoanDialog, EditLoanDialog, MoveLoanDialog, PaymentsDialog } from './LoanDialogs.jsx'
 import LoanForm from './LoanForm.jsx'
@@ -76,7 +76,7 @@ export default function LoansPage({ user, profile, categories, loans, loadError,
 
   return (
     <>
-    <header className="flex items-center justify-between px-4 py-3">
+    <header className="glass-bar sticky top-0 z-20 flex items-center justify-between px-4 py-3">
       <p className="text-xl font-bold text-brand">LoanLi</p>
       <div className="flex items-center gap-2">
         <AccentPicker />
@@ -84,16 +84,19 @@ export default function LoansPage({ user, profile, categories, loans, loadError,
       </div>
     </header>
     <main className="mx-auto w-full max-w-xl flex-1 space-y-4 p-4">
-      <section className="space-y-1 text-center">
+      <section className="glass animate-rise space-y-1 rounded-[2rem] p-6 text-center">
         <p className="text-muted">Total of all loans</p>
-        <p className="text-4xl font-bold text-brand">{formatCents(total)}</p>
-        <p className="text-sm text-muted"><span className="good">Paid: {formatCents(paidSoFar)}</span> · <span className="error">Outstanding: {formatCents(outstanding)}</span></p>
+        <p className="text-gradient text-4xl font-bold tracking-tight sm:text-5xl"><CountUp cents={total} /></p>
+        <div className="flex flex-wrap justify-center gap-2 pt-2 text-sm font-medium">
+          <span className="good rounded-full bg-green-500/10 px-3 py-1">Paid: <CountUp cents={paidSoFar} /></span>
+          <span className="error rounded-full bg-red-500/10 px-3 py-1">Outstanding: <CountUp cents={outstanding} /></span>
+        </div>
       </section>
 
-      <nav className="grid grid-cols-2 gap-2">
+      <nav className="glass grid grid-cols-2 gap-1 rounded-full p-1">
         {[['Loan List', false], ['Paid List', true]].map(([label, value]) => (
           <button key={label} aria-pressed={showPaid === value} onClick={() => smooth(() => setShowPaid(value))}
-            className="cursor-pointer rounded-lg border border-soft bg-surface py-2 font-medium aria-pressed:bg-primary aria-pressed:text-on-primary">
+            className="cursor-pointer rounded-full py-2 font-medium transition duration-300 ease-smooth active:scale-95 aria-pressed:bg-primary aria-pressed:text-on-primary aria-pressed:shadow-md">
             {label} ({(loans ?? []).filter((loan) => loan.paid === value).length})
           </button>
         ))}
@@ -108,7 +111,7 @@ export default function LoansPage({ user, profile, categories, loans, loadError,
       )}
       {visible.length > 0 && (
         // The label never changes. An invisible select sits on top, so a click opens the native list.
-        <label className="relative ml-auto flex w-fit cursor-pointer items-center gap-2 rounded-lg border border-soft bg-surface px-3 py-2">
+        <label className="glass relative ml-auto flex w-fit cursor-pointer items-center gap-2 rounded-full px-4 py-2">
           <Icon name="sort" /> Sort by
           <span className={`flex transition-transform duration-200 ${sortOpen ? 'rotate-180' : ''}`}><Icon name="expand_more" /></span>
           <select aria-label="Sort by" className="absolute inset-0 size-full cursor-pointer opacity-0" value={sort}

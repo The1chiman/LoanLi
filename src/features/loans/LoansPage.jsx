@@ -4,6 +4,7 @@ import Icon from '../../components/Icon.jsx'
 import UserMenu from '../../components/UserMenu.jsx'
 import { sendNotice } from '../../lib/email'
 import CountUp from '../../components/CountUp.jsx'
+import Logo from '../../components/Logo.jsx'
 import { smooth, usePopup } from '../../lib/smooth'
 import { DeleteLoanDialog, EditLoanDialog, MoveLoanDialog, PaymentsDialog } from './LoanDialogs.jsx'
 import LoanForm from './LoanForm.jsx'
@@ -77,7 +78,7 @@ export default function LoansPage({ user, profile, categories, loans, loadError,
   return (
     <>
     <header className="glass-bar sticky top-0 z-20 flex items-center justify-between px-4 py-3">
-      <p className="text-xl font-bold text-brand">LoanLi</p>
+      <p className="text-xl font-bold text-brand"><Logo /></p>
       <div className="flex items-center gap-2">
         <AccentPicker />
         <UserMenu user={user} profile={profile} onOpen={onOpen} />

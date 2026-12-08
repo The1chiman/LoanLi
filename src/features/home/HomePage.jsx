@@ -1,5 +1,6 @@
 import AccentPicker from '../../components/AccentPicker.jsx'
 import Footer from '../../components/Footer.jsx'
+import Logo from '../../components/Logo.jsx'
 import { APP_VERSION } from '../../config/version'
 import { formatCents } from '../../lib/money'
 
@@ -26,12 +27,13 @@ export default function HomePage({ onStart }) {
         <span className="animate-float absolute -bottom-40 left-1/4 size-80 rounded-full bg-primary/30 blur-3xl [animation-delay:-7s]" />
       </div>
       <header className="flex items-center justify-between">
-        <p className="text-xl font-bold text-brand">LoanLi</p>
+        <p className="text-xl font-bold text-brand"><Logo /></p>
         <AccentPicker />
       </header>
       <main className="flex flex-1 flex-wrap items-center justify-center gap-16">
         <div className="max-w-lg flex-1 basis-80 space-y-6">
-          <span className="glass animate-rise inline-block rounded-full px-3 py-1 text-sm">Version {APP_VERSION} · now with payment tracking</span>
+          <img src="/logo.png" alt="" className="animate-rise size-24 drop-shadow-2xl" />
+          <span className="glass animate-rise block w-fit rounded-full px-3 py-1 text-sm">Version {APP_VERSION} · now with payment tracking</span>
           <h1 className="text-gradient animate-rise text-5xl leading-[1.05] font-bold tracking-tight [animation-delay:80ms] md:text-6xl">Your loans, clear at a glance.</h1>
           <p className="animate-rise text-lg text-muted [animation-delay:160ms]">See your total, organize loans by date and category, record every payment, and keep a history of every change.</p>
           <div className="animate-rise flex flex-wrap gap-3 [animation-delay:240ms]">

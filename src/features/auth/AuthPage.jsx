@@ -11,6 +11,7 @@ import Icon from '../../components/Icon.jsx'
 import ProfileFields from '../account/ProfileFields.jsx'
 import LegalLinks from '../../components/Legal.jsx'
 import Footer from '../../components/Footer.jsx'
+import Logo from '../../components/Logo.jsx'
 
 const TITLES = { login: 'Welcome back', signup: 'Create your account', reset: 'Reset password' }
 const SUBMIT = { login: 'Log in', signup: 'Create account', reset: 'Send reset link' }
@@ -61,7 +62,7 @@ export default function AuthPage({ initialMode, onHome }) {
           <span className="animate-float absolute -top-20 -right-16 size-80 rounded-full bg-white/25 blur-3xl" />
           <span className="animate-float absolute -bottom-24 -left-10 size-72 rounded-full bg-black/25 blur-3xl [animation-delay:-5s]" />
         </div>
-        <button className="cursor-pointer self-start text-xl font-bold" onClick={onHome}>LoanLi</button>
+        <button className="cursor-pointer self-start text-xl font-bold" onClick={onHome}><Logo className="brightness-0 invert" /></button>
         <div className="space-y-5">
           <p className="animate-rise text-4xl leading-[1.05] font-bold tracking-tight md:text-6xl">Know what you still owe.</p>
           <p className="max-w-md text-lg">Record each loan, mark it paid, and export your list when you need it.</p>
